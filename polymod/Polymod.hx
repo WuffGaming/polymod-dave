@@ -840,64 +840,6 @@ class Polymod
       return [];
     }
   }
-
-  /**
-   * When a scripted class defines an import, you can define another class which should be imported instead.
-   * @param importAlias The full import path to use as an alias, as a string.
-   * @param importClass The class type to import instead.
-   */
-  public static function addImportAlias(importAlias:String, importClass:Class<Dynamic>):Void
-  {
-    PolymodScriptClass.importOverrides.set(importAlias, importClass);
-  }
-
-  /**
-   * Remove an import alias previously defined by `addImportAlias()`.
-   * @param importAlias The full import class to use as an alias, to be removed.
-   */
-  public static function removeImportAlias(importAlias:String):Void
-  {
-    PolymodScriptClass.importOverrides.remove(importAlias);
-  }
-
-  /**
-   * Define a class to be imported by default in all scripted classes.
-   * @param importClass The class type to import.
-   * @param importAlias (optional) The alias to use for the import. If not provided, the full class path will be used.
-   */
-  public static function addDefaultImport(importClass:Class<Dynamic>, ?importAlias:String):Void
-  {
-    PolymodScriptClass.defaultImports.set(importAlias == null ? Type.getClassName(importClass) : importAlias, importClass);
-  }
-
-  /**
-   * When a scripted class define an import, you can blacklist it from being imported.
-   * @param importPath The full import path to blacklist, as a string.
-   */
-  public static function blacklistImport(importPath:String):Void
-  {
-    addImportAlias(importPath, null);
-  }
-
-  /**
-   * When a static field is being called, you can blacklist it from being used.
-   * @param parentClass The class type with the fields.
-   * @param fields The static fields you want to blacklist.
-   */
-  public static function blacklistStaticFields(parentClass:Class<Dynamic>, fields:Array<String>):Void
-  {
-    PolymodScriptClass.blacklistedStaticFields.set(parentClass, fields);
-  }
-
-  /**
-   * When an instance field is being called, you can blacklist it from being used.
-   * @param parentClass The class type with the fields.
-   * @param fields The instance fields you want to blacklist.
-   */
-  public static function blacklistInstanceFields(parentClass:Class<Dynamic>, fields:Array<String>):Void
-  {
-    PolymodScriptClass.blacklistedInstanceFields.set(Type.getClassName(parentClass), fields);
-  }
 }
 
 /**

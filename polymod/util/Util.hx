@@ -738,14 +738,4 @@ class Util
         Std.string(type);
     }
   }
-
-  /**
-   * Retrieves the full qualified name of a class declaration.
-   * @param clsDecl The class declaration.
-   * @return String
-   */
-  public static function getFullClassName(clsDecl:ClassDecl):String
-  {
-    return (clsDecl.pkg != null ? (clsDecl.pkg.join(".") + ".") : "") + clsDecl.name;
-  }
 }

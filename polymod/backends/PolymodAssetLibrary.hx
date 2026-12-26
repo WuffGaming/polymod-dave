@@ -173,7 +173,6 @@ class PolymodAssetLibrary
   {
     backend?.destroy();
     _clearCaches();
-    Polymod.clearScripts();
   }
 
   function _clearCaches():Void
