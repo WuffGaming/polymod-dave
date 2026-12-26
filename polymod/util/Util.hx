@@ -6,7 +6,6 @@ import polymod.Polymod;
 import polymod.format.BaseParseFormat;
 import polymod.format.ParseRules;
 import polymod.fs.PolymodFileSystem.IFileSystem;
-import polymod.hscript._internal.Expr;
 #if unifill
 import unifill.Unifill;
 #end
@@ -106,7 +105,11 @@ class Util
     }
     else
     {
-      Polymod.error(ASSET_MERGE_FAILED, "Could not merge file (" + id + "), no parse format was specified for extension (" + extension + ").");
+      Polymod.error(ASSET_MERGE_FAILED, "Could not merge file ("
+        + id
+        + "), no parse format was specified for extension ("
+        + extension
+        + ").");
       return baseText;
     }
     return baseText;
@@ -682,7 +685,8 @@ class Util
     return indexOfInsens(arr, x, ignoreConfig) != -1;
   }
 
-  public static function fetchCallStack(exception:Bool = true):String {
+  public static function fetchCallStack(exception:Bool = true):String
+  {
     var errorMessage:String = "";
     var callStack:Array<haxe.CallStack.StackItem> = haxe.CallStack.exceptionStack(true);
 

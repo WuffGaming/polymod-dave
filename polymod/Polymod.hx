@@ -8,8 +8,6 @@ import polymod.backends.PolymodAssets;
 import polymod.format.JsonHelp;
 import polymod.format.ParseRules;
 import polymod.fs.PolymodFileSystem;
-import polymod.hscript._internal.Parser;
-import polymod.hscript._internal.PolymodScriptClass;
 import polymod.util.DependencyUtil;
 import polymod.util.VersionUtil;
 import thx.semver.Version;
@@ -200,7 +198,6 @@ enum Framework
   UNKNOWN;
 }
 
-@:allow(polymod.hscript._internal.PolymodScriptClass)
 class Polymod
 {
   /**
@@ -266,7 +263,8 @@ class Polymod
     // Fetch mod metadata and exclude broken mods.
     var modsToLoad:Array<ModMetadata> = [];
 
-    if (params.modIds.length > 0) {
+    if (params.modIds.length > 0)
+    {
       for (i in 0...params.modIds.length)
       {
         var modId:Null<String> = params.modIds[i];
@@ -285,7 +283,9 @@ class Polymod
           modsToLoad.push(meta);
         }
       }
-    } else if (params.dirs.length > 0) {
+    }
+    else if (params.dirs.length > 0)
+    {
       for (i in 0...params.dirs.length)
       {
         var modDir:Null<String> = params.dirs[i];
@@ -354,36 +354,6 @@ class Polymod
 
     // Store the params for later use (by loadMod, unloadMod, and clearMods)
     prevParams = params;
-
-    // Do scripted class initialization now that the assetLibrary is loaded.
-    if (params.useScriptedClasses)
-    {
-      Polymod.info(SCRIPT_PARSE_START, 'Parsing script classes...');
-      Polymod.clearScripts();
-
-      // Add the loaded mods to the Parser's preprocessor values.
-      for (mod in prevModsLoaded)
-      {
-        Parser.preprocessorValues.remove(mod.id);
-      }
-
-      for (mod in sortedModsToLoad)
-      {
-        Parser.preprocessorValues.set(mod.id, mod.modVersion.toString());
-      }
-
-      if (params.loadScriptsAsync)
-      {
-        Polymod.registerAllScriptClassesAsync();
-      }
-      else
-      {
-        Polymod.registerAllScriptClasses();
-
-        var classList = polymod.hscript._internal.PolymodScriptClass.listScriptClasses();
-        Polymod.info(SCRIPT_PARSE_DONE, 'Parsed and registered ${classList.length} scripted classes.');
-      }
-    }
 
     // Store the mods for the later `init()` calls.
     prevModsLoaded = sortedModsToLoad.copy();
@@ -763,7 +733,8 @@ class Polymod
    * @param strict If `true`, return `[]` if a required dependency is unmet.
    * @return The sorted list.
    */
-  public static function sortModsByDependencies(modMetadatas:Array<ModMetadata>, strict:Bool = false):Array<ModMetadata> {
+  public static function sortModsByDependencies(modMetadatas:Array<ModMetadata>, strict:Bool = false):Array<ModMetadata>
+  {
     return DependencyUtil.sortByDependencies(modMetadatas, !strict);
   }
 
@@ -773,7 +744,8 @@ class Polymod
    * @param modMetadatas The list of mods to validate.
    * @return Whether all required, non-optional dependencies are met.
    */
-  public static function validateModDependencies(modMetadatas:Array<ModMetadata>):Bool {
+  public static function validateModDependencies(modMetadatas:Array<ModMetadata>):Bool
+  {
     return DependencyUtil.validateDependencies(modMetadatas);
   }
 
@@ -790,102 +762,6 @@ class Polymod
 
     Polymod.debug('Clearing backend asset cache...');
     assetLibrary.clearCache();
-  }
-
-  /**
-   * Clears all scripted functions and any registered scripted classes from the cache.
-   * This is useful if you want to reload the scripts later.
-   */
-  public static function clearScripts():Void
-  {
-    @:privateAccess
-    polymod.hscript._internal.PolymodScriptClass.clearScriptedClasses();
-    polymod.hscript._internal.PolymodEnum.clearScriptedEnums();
-    #if hscript_typer
-    polymod.hscript._internal.PolymodTyperEx.clearAllModules();
-    #end
-    polymod.hscript.HScriptable.ScriptRunner.clearScripts();
-  }
-
-  /**
-   * Get a list of all the available scripted classes (`.hxc` files), interpret them, and register any classes.
-   */
-  public static function registerAllScriptClasses():Void
-  {
-    @:privateAccess {
-      // Go through each script and parse any classes in them.
-      var potentialScripts:Array<String> = Polymod.assetLibrary.list(TEXT);
-      var libraryIds:Array<String> = Polymod.assetLibrary.listLibraries();
-
-      for (textPath in potentialScripts)
-      {
-        if (PolymodConfig.scriptClassExt.exists(ext -> textPath.endsWith(ext)))
-        {
-          var path = textPath;
-          if (!Polymod.assetLibrary.exists(path))
-          {
-            for (libraryId in libraryIds)
-            {
-              if (Polymod.assetLibrary.exists('$libraryId:$textPath'))
-              {
-                path = '$libraryId:$textPath';
-                break;
-              }
-            }
-            if (!Polymod.assetLibrary.exists(path)) throw 'Couldn\'t find file "$textPath"';
-          }
-          Polymod.debug('Registering scripted class "$path"');
-          polymod.hscript._internal.PolymodScriptClass.registerScriptClassByPath(path);
-        }
-      }
-
-      #if hscript_typer
-      // in the future typed modules might have a use
-      // but for now we just ignore the typed modules that are returned
-      var _ = polymod.hscript._internal.PolymodTyperEx.typeAllModules();
-      #end
-
-      polymod.hscript._internal.Interp.validateImports();
-    }
-  }
-
-  /**
-   * Get a list of all the available scripted classes (`.hxc` files), interpret them asynchronously, and register any classes.
-   * Called on platforms that don't support synchronous file access.
-   */
-  public static function registerAllScriptClassesAsync():Array<lime.app.Future<Bool>>
-  {
-    // Go through each script and parse any classes in them.
-    var potentialScripts:Array<String> = Polymod.assetLibrary.list(TEXT);
-    var libraryIds:Array<String> = Polymod.assetLibrary.listLibraries();
-
-    var futures:Array<lime.app.Future<Bool>> = [];
-    for (textPath in potentialScripts)
-    {
-      if (PolymodConfig.scriptClassExt.exists(ext -> textPath.endsWith(ext)))
-      {
-        var path = textPath;
-        if (!Polymod.assetLibrary.exists(path))
-        {
-          for (libraryId in libraryIds)
-          {
-            if (Polymod.assetLibrary.exists('$libraryId:$textPath'))
-            {
-              path = '$libraryId:$textPath';
-              break;
-            }
-          }
-          if (!Polymod.assetLibrary.exists(path)) throw 'Couldn\'t find file "$textPath" (tried libraries ${libraryIds})';
-        }
-        Polymod.debug('Fetching scripted class "$path"');
-        var future = polymod.hscript._internal.PolymodScriptClass.registerScriptClassByPathAsync(path);
-        if (future != null) futures.push(future);
-      }
-    }
-
-    polymod.hscript._internal.Interp.validateImports();
-
-    return futures;
   }
 
   /**
@@ -1256,7 +1132,8 @@ class ModMetadata
     return m;
   }
 
-  public function toString():String {
+  public function toString():String
+  {
     return 'ModMetadata($id:$modVersion)';
   }
 }

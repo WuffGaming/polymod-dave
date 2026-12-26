@@ -1,1 +1,0 @@
-[{ "op": "replace", "path": "/nested/object/array", "value": ["foo"] }]
